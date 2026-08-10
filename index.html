@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Head Office Attendance System</title>
   <style>
-    /* ওয়েবসাইট স্টাইল */
+    * {
+      box-sizing: border-box;
+    }
     body {
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
       background-color: #f4f7f6;
@@ -24,6 +26,7 @@
     h2, h3 {
       color: #2c3e50;
       text-align: center;
+      margin-top: 0;
     }
     .form-group {
       margin-bottom: 15px;
@@ -38,7 +41,7 @@
       padding: 10px;
       border: 1px solid #ccc;
       border-radius: 5px;
-      box-sizing: border-box;
+      font-size: 15px;
     }
     button {
       width: 100%;
@@ -48,11 +51,19 @@
       border: none;
       border-radius: 5px;
       font-size: 16px;
+      font-weight: bold;
       cursor: pointer;
       transition: 0.3s;
     }
     button:hover {
       background-color: #219150;
+    }
+    .header-action {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 25px;
+      margin-bottom: 15px;
     }
     .btn-print {
       background-color: #2980b9;
@@ -62,13 +73,6 @@
     }
     .btn-print:hover {
       background-color: #1f618d;
-    }
-    .header-action {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: 20px;
-      margin-bottom: 10px;
     }
     table {
       width: 100%;
@@ -87,8 +91,20 @@
     tr:nth-child(even) {
       background-color: #f9f9f9;
     }
+    .status-present {
+      color: #27ae60;
+      font-weight: bold;
+    }
+    .status-late {
+      color: #e67e22;
+      font-weight: bold;
+    }
+    .status-absent {
+      color: #e74c3c;
+      font-weight: bold;
+    }
 
-    /* প্রিন্ট করার সময়ের স্পেশাল স্টাইল (প্রিন্টে ফর্ম এবং বাটন হাইড হয়ে যাবে) */
+    /* প্রিন্ট অপশনের স্টাইল */
     @media print {
       body {
         background-color: #fff;
@@ -114,33 +130,33 @@
   <div class="container">
     <h2>Head Office Attendance System</h2>
 
-    <!-- নতুন ডাটা এন্ট্রি ফর্ম -->
+    <!-- ডাটা এন্ট্রি ফর্ম -->
     <div class="no-print">
       <h3>নতুন উপস্থিতি এন্ট্রি দিন</h3>
       <form id="attendance-form">
         <div class="form-group">
-          <label>স্টাফের নাম (Staff Name):</label>
+          <label for="staff-name">স্টাফের নাম (Staff Name):</label>
           <input type="text" id="staff-name" required placeholder="নাম লিখুন">
         </div>
         <div class="form-group">
-          <label>স্টাফ আইডি (Staff ID):</label>
+          <label for="staff-id">স্টাফ আইডি (Staff ID):</label>
           <input type="text" id="staff-id" required placeholder="আইডি নম্বর">
         </div>
         <div class="form-group">
-          <label>স্টেটাস (Status):</label>
+          <label for="attendance-status">স্টেটাস (Status):</label>
           <select id="attendance-status">
             <option value="Present">Present (উপস্থিত)</option>
             <option value="Late">Late (দেরি)</option>
             <option value="Absent">Absent (অনুপস্থিত)</option>
           </select>
         </div>
-        <button type="submit">ডাটা সেভ করুন</button>
+        <button type="submit" id="btn-save">ডাটা সেভ করুন</button>
       </form>
 
-      <hr style="margin: 30px 0;">
+      <hr style="margin: 30px 0; border: 0; border-top: 1px solid #eee;">
     </div>
 
-    <!-- অ্যাটেনডেন্সের তালিকা ও প্রিন্ট বাটন -->
+    <!-- ডাটা টেবিল ও প্রিন্ট বাটন -->
     <div class="header-action">
       <h3 style="margin: 0;">উপস্থিতির তালিকা (Attendance Records)</h3>
       <button onclick="window.print()" class="btn-print no-print">🖨️ প্রিন্ট করুন</button>
@@ -156,12 +172,14 @@
         </tr>
       </thead>
       <tbody id="attendance-list">
-        <!-- ফায়ারবেস থেকে লাইভ ডাটা লোড হবে -->
+        <tr>
+          <td colspan="4" style="text-align: center;">ডাটা লোড হচ্ছে...</td>
+        </tr>
       </tbody>
     </table>
   </div>
 
-  <!-- Firebase Script Import -->
+  <!-- Firebase JavaScript SDK -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
     import { 
@@ -174,7 +192,7 @@
       serverTimestamp 
     } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
-    // আপনার Firebase Config
+    // ফায়ারবেস কনফিগারেশন
     const firebaseConfig = {
       apiKey: "AIzaSyAlBCM1VvMiB1ZcS_uj7q1u49Ud6Q52OgM",
       authDomain: "head-office-attandence-data.firebaseapp.com",
@@ -185,19 +203,24 @@
       measurementId: "G-6M5299LYX4"
     };
 
-    // Firebase ইনিশিয়ালাইজেশন (Auth ছাড়া)
+    // Firebase ইনিশিয়ালাইজেশন
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
     const attendanceForm = document.getElementById('attendance-form');
     const attendanceList = document.getElementById('attendance-list');
+    const btnSave = document.getElementById('btn-save');
 
-    // ১. ডাটা সেভ করা
+    // ১. ডাটা সেভ করার ফাংশন
     attendanceForm.addEventListener('submit', async (e) => {
       e.preventDefault();
+      
       const name = document.getElementById('staff-name').value;
       const staffId = document.getElementById('staff-id').value;
       const status = document.getElementById('attendance-status').value;
+
+      btnSave.disabled = true;
+      btnSave.innerText = "সেভ হচ্ছে...";
 
       try {
         await addDoc(collection(db, "attendances"), {
@@ -206,35 +229,67 @@
           status: status,
           createdAt: serverTimestamp()
         });
+        
         attendanceForm.reset();
-        alert('ডাটা সফলভাবে সেভ হয়েছে!');
+        alert('✅ ডাটা সফলভাবে সেভ হয়েছে!');
       } catch (error) {
-        alert('ডাটা সেভ করতে সমস্যা হয়েছে: ' + error.message);
+        console.error("Data Save Error:", error);
+        alert('❌ ডাটা সেভ করতে সমস্যা হয়েছে: ' + error.message);
+      } finally {
+        btnSave.disabled = false;
+        btnSave.innerText = "ডাটা সেভ করুন";
       }
     });
 
-    // ২. রিয়েল-টাইম ডাটা লোড করা
+    // ২. রিয়েল-টাইম ডাটা পড়ার ফাংশন
     function loadAttendanceData() {
-      const q = query(collection(db, "attendances"), orderBy("createdAt", "desc"));
-      onSnapshot(q, (snapshot) => {
-        attendanceList.innerHTML = '';
-        snapshot.forEach((doc) => {
-          const data = doc.data();
-          const dateStr = data.createdAt ? new Date(data.createdAt.seconds * 1000).toLocaleString('bn-BD') : 'লোডিং...';
-          
-          const tr = document.createElement('tr');
-          tr.innerHTML = `
-            <td>${data.name}</td>
-            <td>${data.staffId}</td>
-            <td><strong>${data.status}</strong></td>
-            <td>${dateStr}</td>
-          `;
-          attendanceList.appendChild(tr);
+      try {
+        const q = query(collection(db, "attendances"), orderBy("createdAt", "desc"));
+        
+        onSnapshot(q, (snapshot) => {
+          attendanceList.innerHTML = '';
+
+          if (snapshot.empty) {
+            attendanceList.innerHTML = `<tr><td colspan="4" style="text-align: center;">কোনো ডাটা পাওয়া যায়নি।</td></tr>`;
+            return;
+          }
+
+          snapshot.forEach((doc) => {
+            const data = doc.data();
+            
+            // সময় সঠিকভাবে দেখার ব্যবস্থা
+            let dateStr = 'প্রসেসিং...';
+            if (data.createdAt && data.createdAt.seconds) {
+              dateStr = new Date(data.createdAt.seconds * 1000).toLocaleString('bn-BD');
+            } else if (data.createdAt) {
+              dateStr = 'এখনই';
+            }
+
+            // স্টেটাসের ওপর ভিত্তি করে কালার
+            let statusClass = '';
+            if (data.status === 'Present') statusClass = 'status-present';
+            else if (data.status === 'Late') statusClass = 'status-late';
+            else if (data.status === 'Absent') statusClass = 'status-absent';
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td>${data.name || ''}</td>
+              <td>${data.staffId || ''}</td>
+              <td class="${statusClass}">${data.status || ''}</td>
+              <td>${dateStr}</td>
+            `;
+            attendanceList.appendChild(tr);
+          });
+        }, (error) => {
+          console.error("Firestore Error:", error);
+          attendanceList.innerHTML = `<tr><td colspan="4" style="text-align: center; color: red;">ডাটা লোড করতে সমস্যা: ${error.message}</td></tr>`;
         });
-      });
+      } catch (err) {
+        console.error("Setup Error:", err);
+      }
     }
 
-    // পেজ ওপেন হতেই ডাটা দেখাবে
+    // পেজ লোড হলেই ডাটা পড়া শুরু করবে
     loadAttendanceData();
   </script>
 </body>
