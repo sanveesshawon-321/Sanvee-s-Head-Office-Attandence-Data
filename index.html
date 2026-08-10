@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Head Office Attendance System</title>
   <style>
-    /* সুন্দর ও রেসপন্সিভ ডিজাইন */
+    /* ওয়েবসাইট স্টাইল */
     body {
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
       background-color: #f4f7f6;
@@ -14,7 +14,7 @@
       color: #333;
     }
     .container {
-      max-width: 700px;
+      max-width: 800px;
       margin: 0 auto;
       background: #fff;
       padding: 25px;
@@ -54,19 +54,26 @@
     button:hover {
       background-color: #219150;
     }
-    .btn-secondary {
-      background-color: #e74c3c;
+    .btn-print {
+      background-color: #2980b9;
+      width: auto;
+      padding: 8px 18px;
+      font-size: 14px;
     }
-    .btn-secondary:hover {
-      background-color: #c0392b;
+    .btn-print:hover {
+      background-color: #1f618d;
     }
-    .hidden {
-      display: none;
+    .header-action {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 20px;
+      margin-bottom: 10px;
     }
     table {
       width: 100%;
       border-collapse: collapse;
-      margin-top: 20px;
+      margin-top: 10px;
     }
     th, td {
       border: 1px solid #ddd;
@@ -80,14 +87,25 @@
     tr:nth-child(even) {
       background-color: #f9f9f9;
     }
-    .user-info {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #ecf0f1;
-      padding: 10px 15px;
-      border-radius: 5px;
-      margin-bottom: 20px;
+
+    /* প্রিন্ট করার সময়ের স্পেশাল স্টাইল (প্রিন্টে ফর্ম এবং বাটন হাইড হয়ে যাবে) */
+    @media print {
+      body {
+        background-color: #fff;
+        padding: 0;
+      }
+      .container {
+        box-shadow: none;
+        max-width: 100%;
+        padding: 0;
+      }
+      .no-print {
+        display: none !important;
+      }
+      th {
+        background-color: #ddd !important;
+        color: #000 !important;
+      }
     }
   </style>
 </head>
@@ -96,30 +114,9 @@
   <div class="container">
     <h2>Head Office Attendance System</h2>
 
-    <!-- ১. লগইন / সাইন আপ সেকশন -->
-    <div id="auth-section">
-      <h3 id="auth-title">লগইন করুন</h3>
-      <div class="form-group">
-        <label>ইমেইল (Email):</label>
-        <input type="email" id="email" placeholder="আপনার ইমেইল দিন">
-      </div>
-      <div class="form-group">
-        <label>পাসওয়ার্ড (Password):</label>
-        <input type="password" id="password" placeholder="আপনার পাসওয়ার্ড দিন">
-      </div>
-      <button id="btn-login">লগইন (Login)</button>
-      <button id="btn-signup" style="background-color: #2980b9; margin-top: 10px;">নতুন অ্যাকাউন্ট খুলুন (Sign Up)</button>
-      <p id="auth-error" style="color: red; text-align: center; margin-top: 10px;"></p>
-    </div>
-
-    <!-- ২. ড্যাশবোর্ড সেকশন (লগইন করার পর দেখাবে) -->
-    <div id="dashboard-section" class="hidden">
-      <div class="user-info">
-        <span>লগইন আছেন: <strong id="user-email"></strong></span>
-        <button id="btn-logout" class="btn-secondary" style="width: auto; padding: 6px 12px;">লগআউট</button>
-      </div>
-
-      <h3>উপস্থিতি (Attendance) এন্ট্রি দিন</h3>
+    <!-- নতুন ডাটা এন্ট্রি ফর্ম -->
+    <div class="no-print">
+      <h3>নতুন উপস্থিতি এন্ট্রি দিন</h3>
       <form id="attendance-form">
         <div class="form-group">
           <label>স্টাফের নাম (Staff Name):</label>
@@ -141,34 +138,32 @@
       </form>
 
       <hr style="margin: 30px 0;">
-
-      <h3>উপস্থিতির তালিকা (Attendance Records)</h3>
-      <table>
-        <thead>
-          <tr>
-            <th>নাম</th>
-            <th>আইডি</th>
-            <th>স্টেটাস</th>
-            <th>তারিখ ও সময়</th>
-          </tr>
-        </thead>
-        <tbody id="attendance-list">
-          <!-- ডাটা লাইভ লোড হবে এখানে -->
-        </tbody>
-      </table>
     </div>
+
+    <!-- অ্যাটেনডেন্সের তালিকা ও প্রিন্ট বাটন -->
+    <div class="header-action">
+      <h3 style="margin: 0;">উপস্থিতির তালিকা (Attendance Records)</h3>
+      <button onclick="window.print()" class="btn-print no-print">🖨️ প্রিন্ট করুন</button>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>নাম</th>
+          <th>আইডি</th>
+          <th>স্টেটাস</th>
+          <th>তারিখ ও সময়</th>
+        </tr>
+      </thead>
+      <tbody id="attendance-list">
+        <!-- ফায়ারবেস থেকে লাইভ ডাটা লোড হবে -->
+      </tbody>
+    </table>
   </div>
 
   <!-- Firebase Script Import -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { 
-      getAuth, 
-      signInWithEmailAndPassword, 
-      createUserWithEmailAndPassword, 
-      onAuthStateChanged, 
-      signOut 
-    } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
     import { 
       getFirestore, 
       collection, 
@@ -190,66 +185,14 @@
       measurementId: "G-6M5299LYX4"
     };
 
-    // Firebase ইনিশিয়ালাইজেশন
+    // Firebase ইনিশিয়ালাইজেশন (Auth ছাড়া)
     const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
     const db = getFirestore(app);
-
-    // HTML এলিমেন্টসমূহ
-    const authSection = document.getElementById('auth-section');
-    const dashboardSection = document.getElementById('dashboard-section');
-    const userEmailSpan = document.getElementById('user-email');
-    const authError = document.getElementById('auth-error');
-
-    const emailInput = document.getElementById('email');
-    const passwordInput = document.getElementById('password');
-    const btnLogin = document.getElementById('btn-login');
-    const btnSignup = document.getElementById('btn-signup');
-    const btnLogout = document.getElementById('btn-logout');
 
     const attendanceForm = document.getElementById('attendance-form');
     const attendanceList = document.getElementById('attendance-list');
 
-    // ১. লগইন স্টেট চেক করা (লগইন থাকলে ড্যাশবোর্ড দেখাবে)
-    onAuthStateChanged(auth, (user) => {
-      if (user) {
-        authSection.classList.add('hidden');
-        dashboardSection.classList.remove('hidden');
-        userEmailSpan.textContent = user.email;
-        loadAttendanceData(); // ডাটা লোড শুরু
-      } else {
-        authSection.classList.remove('hidden');
-        dashboardSection.classList.add('hidden');
-      }
-    });
-
-    // ২. নতুন অ্যাকাউন্ট তৈরি (Sign Up)
-    btnSignup.addEventListener('click', async () => {
-      authError.textContent = '';
-      try {
-        await createUserWithEmailAndPassword(auth, emailInput.value, passwordInput.value);
-        alert('অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে!');
-      } catch (error) {
-        authError.textContent = "ভুল হয়েছে: " + error.message;
-      }
-    });
-
-    // ৩. লগইন করা (Login)
-    btnLogin.addEventListener('click', async () => {
-      authError.textContent = '';
-      try {
-        await signInWithEmailAndPassword(auth, emailInput.value, passwordInput.value);
-      } catch (error) {
-        authError.textContent = "লগইন ব্যর্থ হয়েছে: " + error.message;
-      }
-    });
-
-    // ৪. লগআউট (Logout)
-    btnLogout.addEventListener('click', () => {
-      signOut(auth);
-    });
-
-    // ৫. ডাটাবেজে ডাটা সেভ করা (Save Data)
+    // ১. ডাটা সেভ করা
     attendanceForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = document.getElementById('staff-name').value;
@@ -270,7 +213,7 @@
       }
     });
 
-    // ৬. ডাটাবেজ থেকে রিয়েল-টাইম ডাটা লোড করা (Live Fetch)
+    // ২. রিয়েল-টাইম ডাটা লোড করা
     function loadAttendanceData() {
       const q = query(collection(db, "attendances"), orderBy("createdAt", "desc"));
       onSnapshot(q, (snapshot) => {
@@ -290,6 +233,9 @@
         });
       });
     }
+
+    // পেজ ওপেন হতেই ডাটা দেখাবে
+    loadAttendanceData();
   </script>
 </body>
 </html>
